@@ -165,15 +165,25 @@ EOF
 }
 
 #
-# Get current VPN (if connected to any)
+# Get the name of the currently connected VPN location (if any), as plain, unescaped text.
 #
-# Return values:
-#  - The name of the current VPN connection. An empty string if no VPN connection is currently active.
+# Globals:
+#   HIDEME_SERVICE_NAME
+# Outputs:
+#   The location name, or nothing if no hide.me unit is running. If several hide.me units are
+#   running, only the first one is reported.
 #
 function getCurrentVpn {
 
-	HIDEME_SERVICE_CLEANUP_PATTERN="s/^.*$(echo "$HIDEME_SERVICE_NAME" | sed 's/[.]/\\./g')@//g"
-	echo -n "$(systemctl list-units --type=service --state=running | fgrep "$HIDEME_SERVICE_NAME" | sed -e "$HIDEME_SERVICE_CLEANUP_PATTERN" -e 's/\.service.*$//g')"
+    local unitName
+
+    unitName=$(systemctl list-units --type=service --state=running --plain --no-legend \
+        "${HIDEME_SERVICE_NAME}@*.service" | awk 'NR == 1 { print $1 }')
+
+    if [[ -n "$unitName" ]]
+    then
+        echo -n "$(systemd-escape --unescape --instance -- "$unitName")"
+    fi
 }
 
 #

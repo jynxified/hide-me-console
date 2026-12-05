@@ -8,6 +8,12 @@
 # jynxified@proton.me
 # 
 # History:
+# 1.2.2 (2026-12-05) - Bugfixes: fixed 'next' action wrapping around to the first location too early due
+#                      to a string instead of a numeric comparison; fixed disconnect, persistence check
+#                      and location matching failing for location names with special characters, as
+#                      getCurrentVpn now returns the unescaped location name; fixed connection type being
+#                      overridden and wildcards being expanded by quoting user input passed to connectVpn
+#                      and helpForAction.
 # 1.2.1 (2026-10-21) - Optimized termination of a running instance of the status indicator.
 # 1.2.0 (2026-10-20) - Added system tray status indicator (as separate script); added installer;
 #                      fetching VPN locations updated to match the new hide.me page design; added
@@ -113,12 +119,25 @@ function getWanIpInformation {
 }
 
 #
-# Get current VPN (if connected to any)
+# Get the name of the currently connected VPN location (if any), as plain, unescaped text.
+#
+# Globals:
+#   HIDEME_SERVICE_NAME
+# Outputs:
+#   The location name, or nothing if no hide.me unit is running. If several hide.me units are
+#   running, only the first one is reported.
 #
 function getCurrentVpn {
 
-	HIDEME_SERVICE_CLEANUP_PATTERN="s/^.*$(echo "$HIDEME_SERVICE_NAME" | sed 's/[.]/\\./g')@//g"
-	echo -n "$(systemctl list-units --type=service --state=running | fgrep "$HIDEME_SERVICE_NAME" | sed -e "$HIDEME_SERVICE_CLEANUP_PATTERN" -e 's/\.service.*$//g')"
+    local unitName
+
+    unitName=$(systemctl list-units --type=service --state=running --plain --no-legend \
+        "${HIDEME_SERVICE_NAME}@*.service" | awk 'NR == 1 { print $1 }')
+
+    if [[ -n "$unitName" ]]
+    then
+        echo -n "$(systemd-escape --unescape --instance -- "$unitName")"
+    fi
 }
 
 #
@@ -307,7 +326,7 @@ function nextVpnLocationId {
             
         done
 
-        if [[ $NEW_LOC_ID < ${#HIDEME_LOC_LIST[@]} ]]
+        if [[ $NEW_LOC_ID -lt ${#HIDEME_LOC_LIST[@]} ]]
         then
             ((NEW_LOC_ID++))
         else
@@ -460,7 +479,7 @@ echo
 echo -e "----------------------------------------------------------------------------------"
 echo -e "                             ${BOLD_BLUE}>>${NC}   ${MAGENTA}hide${WHITE}.me${BOLD_BLUE}/${YELLOW}console${BOLD_BLUE}   <<${NC}"
 echo -e "----------------------------------------------------------------------------------"
-echo -e "                                   ${BOLD}Version 1.2.1${NC}"
+echo -e "                                   ${BOLD}Version 1.2.2${NC}"
 echo -e "----------------------------------------------------------------------------------"
 echo -e "    ${ICON_MAIL}jynxified@proton.me | ${ICON_GITHUB} ${BLUE}github.com/jynxified${NC} | ${ICON_BLOG}${BLUE}jynxified.wordpress.com${NC}"
 echo -e "----------------------------------------------------------------------------------"
@@ -510,14 +529,14 @@ do
 	    verifyConnectionIsPossible
 	    if [[ $? -eq 0 ]]
 	    then
-		    NEW_VPN=$(echo $HIDEME_ACTION | sed -E 's/^c(onnect)?[ ]?//g')
+		    NEW_VPN=$(echo "$HIDEME_ACTION" | sed -E 's/^c(onnect)?[ ]?//g')
 		    if [ "$NEW_VPN" == "" ]
 		    then
 		        NEW_VPN=$(shuffleVpnLocation)
 		    fi
 		    
 		    printf "\r ${YELLOW}${BLINK}Connecting transiently...${NC}\r"
-		    connectVpn $NEW_VPN "1"
+		    connectVpn "$NEW_VPN" "1"
 		fi
 		
 		echo -e " $(getVpnStatus)"
@@ -528,14 +547,14 @@ do
 		verifyConnectionIsPossible
 	    if [[ $? -eq 0 ]]
 	    then
-		    NEW_VPN=$(echo $HIDEME_ACTION | sed -E 's/^p(connect)?[ ]?//g')
+		    NEW_VPN=$(echo "$HIDEME_ACTION" | sed -E 's/^p(connect)?[ ]?//g')
 		    if [ "$NEW_VPN" == "" ]
 		    then
 		        NEW_VPN=$(shuffleVpnLocation)
 		    fi
 		    
 		    printf "\r ${YELLOW}${BLINK}Connecting persistently...${NC}\r"
-		    connectVpn $NEW_VPN "2"
+		    connectVpn "$NEW_VPN" "2"
 		fi
 		
 		echo -e " $(getVpnStatus)"
@@ -572,7 +591,7 @@ do
 	            fi
 	            
 	            printf "\r ${YELLOW}${BLINK}Connecting $CONNECT_MODE_TEXT...${NC}\r"
-		        connectVpn $NEW_VPN $CONNECT_MODE
+		        connectVpn "$NEW_VPN" "$CONNECT_MODE"
 	        else
 	            echo -e " ${RED}Failed to shuffle a unique VPN location, try again or use a manual disconnect|connect.${NC}"
 	        fi
@@ -598,7 +617,7 @@ do
             
             printf "\r ${YELLOW}${BLINK}Connecting $CONNECT_MODE_TEXT...${NC}\r"
             
-	        connectVpn $NEW_VPN $CONNECT_MODE
+	        connectVpn "$NEW_VPN" "$CONNECT_MODE"
 	    fi
 	    
 	    echo -e " $(getVpnStatus)"
@@ -636,8 +655,8 @@ do
 	elif [[ "$HIDEME_ACTION" =~ ^help' ' ]] || [[ "$HIDEME_ACTION" =~ ^h' ' ]] || [ "$HIDEME_ACTION" == "help" ] || [ "$HIDEME_ACTION" == "h" ] # Action: help
 	then
 	
-		HELP_ACTION=$(echo $HIDEME_ACTION | sed -E 's/^h(elp)?[ ]?//g')
-		helpForAction $HELP_ACTION
+		HELP_ACTION=$(echo "$HIDEME_ACTION" | sed -E 's/^h(elp)?[ ]?//g')
+		helpForAction "$HELP_ACTION"
 
 	elif [ "$HIDEME_ACTION" == "" ] # No action was specified
 	then
