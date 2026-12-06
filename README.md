@@ -43,7 +43,7 @@ If there’s no active connection, the padlock turns red instead, displaying you
 
 ## ## What's new in versions 1.2.2 and 1.2.3?
 
-These releases exist for one reason and one reason only: to make you happy. Very happy. Maybe even blissfully, completely content. Okay, I don't want to oversell it, but let's just say it gets pretty close. Because it's packed with bug fixes. Fine, small bug fixes—but a fix is a fix, and that's a good thing, right? If you want the nitty-gritty details, feel free to check out the version history at the bottom of the doc. Or dig into the Git history, if you're one of those weird folks who actually enjoys that sort of thing.
+These releases exist for one reason and one reason only: to make you happy. Very happy. Maybe even blissfully, completely content. Okay, I don't want to oversell it, but let's just say it gets pretty close. Because they're packed with bug fixes. Fine, small bug fixes—but a fix is a fix, and that's a good thing, right? If you want the nitty-gritty details, feel free to check out the version history at the bottom of the doc. Or dig into the Git history, if you're one of those weird folks who actually enjoys that sort of thing.
 
 **Oh, and a quick heads-up to all the code purists out there...**
 
