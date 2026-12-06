@@ -9,7 +9,7 @@
 # 
 # History:
 # 1.2.3 (2026-12-06) - Bugfix: Status indicator now detects fast VPN location switches and refreshes the
-#                      WAN IP tooltip; Added log entry when fetching the current WAN IP
+#                      WAN IP tooltip; Added log entry when fetching the current WAN IP; Added CLAUDE.md
 # 1.2.2 (2026-12-05) - Bugfixes: fixed 'next' action wrapping around to the first location too early due
 #                      to a string instead of a numeric comparison; fixed disconnect, persistence check
 #                      and location matching failing for location names with special characters, as

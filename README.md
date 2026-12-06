@@ -384,7 +384,8 @@ Also, check out my BLOG for news about Cybersecurity, Security Vulnerabilities, 
 
 ## ## History
 
-* **1.2.2 (2026-12-06):** Bugfixes: fixed 'next' action wrapping around to the first location too early due to a string instead of a numeric comparison; fixed disconnect, persistence check and location matching failing for location names with special characters, as getCurrentVpn now returns the unescaped location name; fixed connection type being overridden and wildcards being expanded by quoting user input passed to connectVpn and helpForAction.
+* **1.2.3 (2026-12-06):** Bugfix: Status indicator now detects fast VPN location switches and refreshes the WAN IP tooltip; Added log entry when fetching the current WAN IP; Added CLAUDE.md
+* **1.2.2 (2026-12-05):** Bugfixes: fixed 'next' action wrapping around to the first location too early due to a string instead of a numeric comparison; fixed disconnect, persistence check and location matching failing for location names with special characters, as getCurrentVpn now returns the unescaped location name; fixed connection type being overridden and wildcards being expanded by quoting user input passed to connectVpn and helpForAction.
 * **1.2.1 (2026-10-21):** Optimized termination of a running instance of the status indicator.
 * **1.2.0 (2026-10-20):** Added system tray status indicator (as separate script); added installer; fetching VPN locations updated to match the new hide.me page design; added error handling in case the list of available locations cannot be retrieved.
 * **1.1.0 (2026-09.30):** Added action "pconnect" and handling of persistent connections; added hide.me access token check; improved output.
