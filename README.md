@@ -6,7 +6,7 @@ ____     _     _     _                             __                       _   
  / / /  | | | | | (_| |  __/_| | | | | |  __/  / / (_| (_) | | | \__ \ (_) | |  __/  \ \ \ 
 /_/_/   |_| |_|_|\__,_|\___(_)_| |_| |_|\___| /_/ \___\___/|_| |_|___/\___/|_|\___|   \_\_\
 
-                                ::: Version 1.2.2 | @Jynx :::
+                                ::: Version 1.2.3 | @Jynx :::
 
    _ Mail ____________  _ GitHub ____________________   _ BLOG ________________________
    jynxified@proton.me | https://github.com/jynxified | https://jynxified.wordpress.com
@@ -41,9 +41,13 @@ If there’s no active connection, the padlock turns red instead, displaying you
 - **Helping hand:** Integrated help for all actions.
 - **Soft landing:** Doesn't destroy your life in case you do something wrong or stupid, but helps you gracefully instead.
 
-## ## What's new in version 1.2.2?
+## ## What's new in versions 1.2.2 and 1.2.3?
 
-This release exists for one reason and one reason only: to make you happy. Very happy. Maybe even blissfully, completely content. Okay, I don't want to oversell it, but let's just say it gets pretty close. Because it's packed with bug fixes. Fine, small bug fixes—but a fix is a fix, and that's a good thing, right?
+This releases exist for one reason and one reason only: to make you happy. Very happy. Maybe even blissfully, completely content. Okay, I don't want to oversell it, but let's just say it gets pretty close. Because it's packed with bug fixes. Fine, small bug fixes—but a fix is a fix, and that's a good thing, right? If you want the nitty-gritty details, feel free to check out the version history at the bottom of the doc. Or dig into the Git history, if you're one of those weird folks who actually enjoys that sort of thing.
+
+**Oh, and a quick heads-up to all the code purists out there...**
+
+These are the first versions of **hide.me/console** and its tray icon that aren't 100% hand-coded anymore. I reviewed and expanded them with AI assistance. If that makes your blood pressure spike, please power down your machine right now and find a meditation center. To me, AI is just another development tool. I use it when it makes sense and adds value, and skip it when it doesn't. Welcome to the future!
 
 ## ## Prerequisites
 

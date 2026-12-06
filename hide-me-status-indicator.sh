@@ -197,7 +197,7 @@ function getCurrentVpn {
 #
 function getWanIpInformation {
 
-    log "Fetching current WAN IP..."
+    log "Fetching current WAN IP ($IP_INFO_URL)..."
 
     IP_INFO=$(curl --max-time 10 -L --max-redirs 5 -s $IP_INFO_URL)
     ERROR_CODE=$?
@@ -216,7 +216,10 @@ function getWanIpInformation {
         IP_REGION=$(echo "$IP_INFO" | fgrep "\"region\"" | sed -e 's/^.*: "//g' -e 's/".*$//g')
 	    IP_NATION=$(echo "$IP_INFO" | fgrep "\"country\"" | sed -e 's/^.*: "//g' -e 's/".*$//g')
 
-	    echo -n "$WAN_IP/$IP_CITY/$IP_REGION/$IP_NATION"
+	    local wan_ip="$WAN_IP/$IP_CITY/$IP_REGION/$IP_NATION"
+	    log "New WAN IP is: $wan_ip"
+	    
+	    echo "$wan_ip"
 	fi
 }
 

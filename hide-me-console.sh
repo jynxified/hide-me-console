@@ -8,6 +8,8 @@
 # jynxified@proton.me
 # 
 # History:
+# 1.2.3 (2026-12-06) - Bugfix: Status indicator now detects fast VPN location switches and refreshes the
+#                      WAN IP tooltip; Added log entry when fetching the current WAN IP
 # 1.2.2 (2026-12-05) - Bugfixes: fixed 'next' action wrapping around to the first location too early due
 #                      to a string instead of a numeric comparison; fixed disconnect, persistence check
 #                      and location matching failing for location names with special characters, as
@@ -479,7 +481,7 @@ echo
 echo -e "----------------------------------------------------------------------------------"
 echo -e "                             ${BOLD_BLUE}>>${NC}   ${MAGENTA}hide${WHITE}.me${BOLD_BLUE}/${YELLOW}console${BOLD_BLUE}   <<${NC}"
 echo -e "----------------------------------------------------------------------------------"
-echo -e "                                   ${BOLD}Version 1.2.2${NC}"
+echo -e "                                   ${BOLD}Version 1.2.3${NC}"
 echo -e "----------------------------------------------------------------------------------"
 echo -e "    ${ICON_MAIL}jynxified@proton.me | ${ICON_GITHUB} ${BLUE}github.com/jynxified${NC} | ${ICON_BLOG}${BLUE}jynxified.wordpress.com${NC}"
 echo -e "----------------------------------------------------------------------------------"
