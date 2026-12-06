@@ -37,6 +37,9 @@ ICON_PATH_UNKNOWN="/tmp/hideme_icon_unknown.svg"
 # Last VPN connection state (-1 = unknown state)
 LAST_VPN_STATE=-1
 
+# Name of the last connected VPN location (empty = none)
+LAST_VPN_NAME=""
+
 # The generic label displayed when the current WAN IP couldn’t be determined.
 IP_UNKNOWN_LABEL="Current IP unknown"
 
@@ -194,6 +197,8 @@ function getCurrentVpn {
 #
 function getWanIpInformation {
 
+    log "Fetching current WAN IP..."
+
     IP_INFO=$(curl --max-time 10 -L --max-redirs 5 -s $IP_INFO_URL)
     ERROR_CODE=$?
     
@@ -227,18 +232,25 @@ function getWanIpInformation {
 function refreshTrayIcon {
 
     local current_state=0
+    local current_vpn_name
 
-    if [[ "$(getCurrentVpn)" != "" ]]
+    current_vpn_name="$(getCurrentVpn)"
+
+    if [[ -n "$current_vpn_name" ]]
     then
         current_state=1
     fi
 
-    if [[ ($current_state -ne $LAST_VPN_STATE) || ($LAST_VPN_STATE == 2) ]]
+    if [[ ($current_state -ne $LAST_VPN_STATE) || ($LAST_VPN_STATE == 2) \
+        || ("$current_vpn_name" != "$LAST_VPN_NAME") ]]
     then
-    
+
         if [[ ($current_state -ne $LAST_VPN_STATE) ]]
         then
             log "VPN connection status changed from $LAST_VPN_STATE to $current_state"
+        elif [[ "$current_vpn_name" != "$LAST_VPN_NAME" ]]
+        then
+            log "VPN location changed from '$LAST_VPN_NAME' to '$current_vpn_name'"
         fi
     
         local wan_info="$(getWanIpInformation)"
@@ -262,6 +274,7 @@ function refreshTrayIcon {
         fi
         
         LAST_VPN_STATE=$current_state
+        LAST_VPN_NAME="$current_vpn_name"
     fi
 }
 
