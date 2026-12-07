@@ -102,20 +102,20 @@ function getWanIpInformation {
     IP_INFO=$(curl --max-time 10 -L --max-redirs 5 -s $IP_INFO_URL)
     ERROR_CODE=$?
     
-    if [[ "$ERROR_CODE" > 0 ]]
+    if [[ $ERROR_CODE -gt 0 ]]
     then
         echo -ne "${RED}Failed to look up IP information, error code $ERROR_CODE${NC}"
     fi
     
-    if [[ "$IP_INFO" == "" || $(echo "$IP_INFO" | fgrep -c "\"error\"") != 0 || $(echo "$IP_INFO" | fgrep -c "Moved Permanently") != 0 ]]
+    if [[ "$IP_INFO" == "" || $(echo "$IP_INFO" | grep -F -c "\"error\"") != 0 || $(echo "$IP_INFO" | grep -F -c "Moved Permanently") != 0 ]]
     then
         echo -ne "${RED}Failed to look up IP information${NC}"
     fi
     
-    WAN_IP=$(echo "$IP_INFO" | fgrep "\"ip\"" | sed -e 's/^.*: "//g' -e 's/".*$//g')
-    IP_CITY=$(echo "$IP_INFO" | fgrep "\"city\"" | sed -e 's/^.*: "//g' -e 's/".*$//g')
-    IP_REGION=$(echo "$IP_INFO" | fgrep "\"region\"" | sed -e 's/^.*: "//g' -e 's/".*$//g')
-	IP_NATION=$(echo "$IP_INFO" | fgrep "\"country\"" | sed -e 's/^.*: "//g' -e 's/".*$//g')
+    WAN_IP=$(echo "$IP_INFO" | grep -F "\"ip\"" | sed -e 's/^.*: "//g' -e 's/".*$//g')
+    IP_CITY=$(echo "$IP_INFO" | grep -F "\"city\"" | sed -e 's/^.*: "//g' -e 's/".*$//g')
+    IP_REGION=$(echo "$IP_INFO" | grep -F "\"region\"" | sed -e 's/^.*: "//g' -e 's/".*$//g')
+	IP_NATION=$(echo "$IP_INFO" | grep -F "\"country\"" | sed -e 's/^.*: "//g' -e 's/".*$//g')
 
 	echo -ne "$WAN_IP${BLUE}/$IP_CITY${YELLOW}/$IP_REGION${MAGENTA}/$IP_NATION${NC}"
 }
@@ -176,7 +176,7 @@ function isCurrentVpnPersistent {
     if [ "$CURRENT_VPN" != "" ]
     then
         SERVICE_NAME=$(systemd-escape "$CURRENT_VPN")
-        echo -n "$(systemctl is-enabled hide.me@$SERVICE_NAME | fgrep -c 'enabled')"
+        echo -n "$(systemctl is-enabled hide.me@"$SERVICE_NAME" | grep -F -c 'enabled')"
     else
         echo -n "0"
     fi
@@ -188,17 +188,17 @@ function isCurrentVpnPersistent {
 #
 function getVpnList {
 
-    printf "\r ${YELLOW}${BLINK}Fetching VPN locations...${NC}\r"
+    printf '\r %b\r' "${YELLOW}${BLINK}Fetching VPN locations...${NC}"
 
-	IFS_BACKUP=$IFS
-	IFS=$'\n'
-	LOC_CNTR=1
-	
-	HIDEME_LOC_LIST=(`curl -s $HIDEME_LOC_LIST_URL | fgrep "aria-label=" | fgrep "ServerMap" | sed -e 's/^.*aria-label="//g' -e 's/".*$//g' -e 's/,.*$//g' -e 's/ //g' -e 'y/àáâãäåăèéêëìíîïòóôõöùúûüşçñ/aaaaaaaeeeeiiiiooooouuuuscn/' | sort`)
-	
-	if [ "$HIDEME_LOC_LIST" != "" ]
-	then
-	    for HIDEME_LOC in ${HIDEME_LOC_LIST[@]}
+    LOC_CNTR=1
+
+    mapfile -t HIDEME_LOC_LIST < <(curl -s "$HIDEME_LOC_LIST_URL" | grep -F "aria-label=" | grep -F "ServerMap" \
+        | sed -e 's/^.*aria-label="//g' -e 's/".*$//g' -e 's/,.*$//g' -e 's/ //g' \
+            -e 'y/àáâãäåăèéêëìíîïòóôõöùúûüşçñ/aaaaaaaeeeeiiiiooooouuuuscn/' | sort)
+
+    if [[ ${#HIDEME_LOC_LIST[@]} -gt 0 ]]
+    then
+        for HIDEME_LOC in "${HIDEME_LOC_LIST[@]}"
 	    do
 	        echo -e "$(printf "[%2d]" $LOC_CNTR) ${BLUE}\"$HIDEME_LOC\"${NC}*"
 	        ((LOC_CNTR++))
@@ -210,8 +210,6 @@ function getVpnList {
 	    echo
 	    echo -e "  ${BLUE}https://github.com/jynxified/hide-me-console/issues${NC}"
 	fi
-
-	IFS=$IFS_BACKUP
 }
 
 #
@@ -230,7 +228,7 @@ function connectVpn {
 	then
 	    if [[ "$NEW_VPN" -ge 1 && "$NEW_VPN" -le ${#HIDEME_LOC_LIST[@]} ]]
 	    then
-	    	NEW_VPN=${HIDEME_LOC_LIST[$(expr $NEW_VPN - 1)]}
+	    	NEW_VPN="${HIDEME_LOC_LIST[NEW_VPN - 1]}"
 	    else
 	    	echo -e " ${RED}Invalid location ID '$NEW_VPN', allowed range is [1,${#HIDEME_LOC_LIST[@]}].${NC}"
 	    	NEW_VPN=""
@@ -241,10 +239,10 @@ function connectVpn {
 	then
 	    mapfile -d '' MATCHING_LOC_LIST < <(printf '%s\0' "${HIDEME_LOC_LIST[@]}" | grep -zi "$NEW_VPN")
 	    
-	    if [[ ${#MATCHING_LOC_LIST[@]} > 1 ]]
+	    if [[ ${#MATCHING_LOC_LIST[@]} -gt 1 ]]
 	    then
 	        echo -e " ${YELLOW}The specified location name '${NEW_VPN}' is ambiguous, it matches ${#MATCHING_LOC_LIST[@]} locations. Please refine your input.${NC}"
-	    elif [[ ${#MATCHING_LOC_LIST[@]} == 1 ]]
+	    elif [[ ${#MATCHING_LOC_LIST[@]} -eq 1 ]]
 	    then
 
 	        NEW_VPN="${MATCHING_LOC_LIST[0]}"
@@ -289,10 +287,10 @@ function shuffleVpnLocation {
     CURRENT_LOC=$(getCurrentVpn)
     SELECTED_SHUFFLE_LOC=""
     SHUFFLE_RETRY_CNTR=0
-    while (( $SHUFFLE_RETRY_CNTR < 5 ))
+    while (( SHUFFLE_RETRY_CNTR < 5 ))
     do
         SHUFFLE_LOC_ID=$(( RANDOM % ${#HIDEME_LOC_LIST[@]} + 1 ))
-        SHUFFLE_LOC=${HIDEME_LOC_LIST[$(expr $SHUFFLE_LOC_ID - 1)]}
+        SHUFFLE_LOC="${HIDEME_LOC_LIST[SHUFFLE_LOC_ID - 1]}"
         if [ "$SHUFFLE_LOC" != "$CURRENT_LOC" ]
         then
             SELECTED_SHUFFLE_LOC=$SHUFFLE_LOC
@@ -523,13 +521,12 @@ echo -e "   ${YELLOW} x | dexit${NC}\t\t\tDisconnect current VPN location and ex
 echo
 while :
 do
-	read -p " #> " HIDEME_ACTION
+	read -r -p " #> " HIDEME_ACTION
 	
 	if [[ "$HIDEME_ACTION" =~ ^connect' ' ]] || [[ "$HIDEME_ACTION" =~ ^c' ' ]] || [ "$HIDEME_ACTION" == "connect" ] || [ "$HIDEME_ACTION" == "c" ]  # Action: connect
 	then
 	
-	    verifyConnectionIsPossible
-	    if [[ $? -eq 0 ]]
+	    if verifyConnectionIsPossible
 	    then
 		    NEW_VPN=$(echo "$HIDEME_ACTION" | sed -E 's/^c(onnect)?[ ]?//g')
 		    if [ "$NEW_VPN" == "" ]
@@ -537,7 +534,7 @@ do
 		        NEW_VPN=$(shuffleVpnLocation)
 		    fi
 		    
-		    printf "\r ${YELLOW}${BLINK}Connecting transiently...${NC}\r"
+		    printf '\r %b\r' "${YELLOW}${BLINK}Connecting transiently...${NC}"
 		    connectVpn "$NEW_VPN" "1"
 		fi
 		
@@ -546,8 +543,7 @@ do
 	elif [[ "$HIDEME_ACTION" =~ ^pconnect' ' ]] || [[ "$HIDEME_ACTION" =~ ^p' ' ]] || [ "$HIDEME_ACTION" == "pconnect" ] || [ "$HIDEME_ACTION" == "p" ]  # Action: pconnect
 	then
 		
-		verifyConnectionIsPossible
-	    if [[ $? -eq 0 ]]
+	    if verifyConnectionIsPossible
 	    then
 		    NEW_VPN=$(echo "$HIDEME_ACTION" | sed -E 's/^p(connect)?[ ]?//g')
 		    if [ "$NEW_VPN" == "" ]
@@ -555,7 +551,7 @@ do
 		        NEW_VPN=$(shuffleVpnLocation)
 		    fi
 		    
-		    printf "\r ${YELLOW}${BLINK}Connecting persistently...${NC}\r"
+		    printf '\r %b\r' "${YELLOW}${BLINK}Connecting persistently...${NC}"
 		    connectVpn "$NEW_VPN" "2"
 		fi
 		
@@ -567,7 +563,7 @@ do
 		CURRENT_VPN="$(getCurrentVpn)"
 		if [ "$CURRENT_VPN" != "" ]
 		then
-			printf "\r ${YELLOW}${BLINK}Disconnecting from '${BLUE}$CURRENT_VPN${YELLOW}'...${NC}\r"
+			printf '\r %b%s%b\r' "${YELLOW}${BLINK}Disconnecting from '${BLUE}" "$CURRENT_VPN" "${YELLOW}'...${NC}"
 			disconnectVpn
 			echo -e " $(getVpnStatus)"
 
@@ -578,8 +574,7 @@ do
 	elif [ "$HIDEME_ACTION" == "shuffle" ] || [ "$HIDEME_ACTION" == "s" ] # Action: shuffle
 	then
 	
-    	verifyConnectionIsPossible
-	    if [[ $? -eq 0 ]]
+	    if verifyConnectionIsPossible
 	    then
 	        NEW_VPN=$(shuffleVpnLocation)
 	        if [ "$NEW_VPN" != "" ]
@@ -592,7 +587,7 @@ do
                     CONNECT_MODE_TEXT="persistently"
 	            fi
 	            
-	            printf "\r ${YELLOW}${BLINK}Connecting $CONNECT_MODE_TEXT...${NC}\r"
+	            printf '\r %b\r' "${YELLOW}${BLINK}Connecting $CONNECT_MODE_TEXT...${NC}"
 		        connectVpn "$NEW_VPN" "$CONNECT_MODE"
 	        else
 	            echo -e " ${RED}Failed to shuffle a unique VPN location, try again or use a manual disconnect|connect.${NC}"
@@ -604,8 +599,7 @@ do
 	elif [ "$HIDEME_ACTION" == "next" ] || [ "$HIDEME_ACTION" == "n" ] # Action: next
 	then
 	
-	    verifyConnectionIsPossible
-	    if [[ $? -eq 0 ]]
+	    if verifyConnectionIsPossible
 	    then
 	        CONNECT_MODE="1"
 	        CONNECT_MODE_TEXT="transiently"
@@ -617,7 +611,7 @@ do
 	    
 	        NEW_VPN=$(nextVpnLocationId)
             
-            printf "\r ${YELLOW}${BLINK}Connecting $CONNECT_MODE_TEXT...${NC}\r"
+            printf '\r %b\r' "${YELLOW}${BLINK}Connecting $CONNECT_MODE_TEXT...${NC}"
             
 	        connectVpn "$NEW_VPN" "$CONNECT_MODE"
 	    fi
@@ -647,7 +641,7 @@ do
 		CURRENT_VPN="$(getCurrentVpn)"
 		if [ "$CURRENT_VPN" != "" ]
 		then
-			printf "\r ${YELLOW}${BLINK}Disconnecting from '${BLUE}$CURRENT_VPN${YELLOW}'...${NC}\r"
+			printf '\r %b%s%b\r' "${YELLOW}${BLINK}Disconnecting from '${BLUE}" "$CURRENT_VPN" "${YELLOW}'...${NC}"
 			disconnectVpn
 		fi
 		

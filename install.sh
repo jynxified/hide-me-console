@@ -21,12 +21,9 @@ BOLD="\e[1m"
 BOLD_BLUE="\e[1;34m"
 BLUE="\e[34m"
 RED="\e[31m"
-BOLD_GREEN="\e[1;32m"
 GREEN="\e[32m"
 WHITE="\e[37m"
-BOLD_MAGENTA="\e[1;35m"
 MAGENTA="\e[35m"
-BOLD_YELLOW="\e[1;33m"
 YELLOW="\e[33m"
 BLINK="\e[5m"
 NC="\e[0m"
@@ -115,7 +112,8 @@ EOF
 #
 function printTab {
 
-    local tab_label=$(echo "$1" | tr '[:lower:]' '[:upper:]' | fold -w1 | paste -sd ' ')
+    local tab_label
+    tab_label=$(echo "$1" | tr '[:lower:]' '[:upper:]' | fold -w1 | paste -sd ' ')
     local tab_label_size=${#tab_label}
     local num_chars=$((tab_label_size+2))
 
@@ -169,7 +167,7 @@ function askYesNo {
     while true
     do
         echo -en "  ${YELLOW} >${NC} "
-        read PROCEED
+        read -r PROCEED
         
         if [[ "$PROCEED" == "y" || "$PROCEED" == "Y" ]]
         then
@@ -269,7 +267,7 @@ function assertInstallAction {
     local sucess_message=$2
     local error_message=$3
 
-    if [ $rc_code != 0 ]
+    if [ "$rc_code" != 0 ]
     then
         echo -e "   │  ${RED}FAIL${NC}   $error_message, error code ${YELLOW}$rc_code${NC}."
         abortOnError
@@ -302,7 +300,7 @@ function finishInstallBlock {
 # Display an in-progress indicator.
 #
 function showInProgressIndicator {
-    printf "\r   │         ${YELLOW}${BLINK}In progress...${NC}\r"
+    printf '\r   %b\r' "│         ${YELLOW}${BLINK}In progress...${NC}"
 }
 
 #
@@ -336,7 +334,8 @@ function downloadInstallPackage {
     unzip -oq "$download_dest_path" -d "$uncompress_dest_path"
     assertInstallAction $? "Unpacking succeeded." "Failed to unpack installation archive"
     
-    cd "$uncompress_dest_path"
+    cd "$uncompress_dest_path" \
+        || installStepFailed "Failed to change into directory: ${MAGENTA}$uncompress_dest_path${NC}"
 }
 
 #
@@ -406,7 +405,8 @@ function checkForInstallationPackage {
     if [ ! -e "./hide-me-console.sh" ]
     then
         downloadInstallPackage "$INSTALL_PACKAGE_URL" "$INSTALL_PACKAGE_PATH" "$INSTALL_PACKAGE_UNCOMPRESSED_PATH"
-        cd "$(pwd)/hide-me-console-main"
+        cd "$PWD/hide-me-console-main" \
+            || installStepFailed "Failed to change into directory: ${MAGENTA}$PWD/hide-me-console-main${NC}"
         installStepNote "Changed working directory to: ${MAGENTA}$(pwd)${NC}"
     fi
 }
@@ -427,7 +427,7 @@ function checkForHideMeInstallation {
 
 function installHideMeConsole {
 
-    local sourcePath="$(pwd)/$CONSOLE_FILENAME"
+    local sourcePath="$PWD/$CONSOLE_FILENAME"
     local consoleDestPath="$DEST_PATH_CONSOLE/$CONSOLE_FILENAME"
 
     startInstallStep "Installing hide.me/console script"
@@ -454,7 +454,7 @@ function adjustHideMeTimeouts {
     sudo cp -f "$hideMeServicePath" "$hideMeServicePath.bak"
     assertInstallAction $? "Backup of service file was created." "Failed to create backup of service file"
 
-    if [[ $(fgrep -c "TimeoutStartSec" $hideMeServicePath) == 0 ]]
+    if [[ $(grep -F -c "TimeoutStartSec" $hideMeServicePath) == 0 ]]
     then
     
         sudo sed -i '/\[Service\]/a\TimeoutStartSec=30' "$hideMeServicePath"
@@ -464,7 +464,7 @@ function adjustHideMeTimeouts {
         echo -e "   │  ${GREEN}OKAY${NC}   Start timeout is already defined."
     fi
 
-    if [[ $(fgrep -c "TimeoutStopSec" $hideMeServicePath) == 0 ]]
+    if [[ $(grep -F -c "TimeoutStopSec" $hideMeServicePath) == 0 ]]
     then
     
         sudo sed -i '/\[Service\]/a\TimeoutStopSec=30' "$hideMeServicePath"
@@ -480,7 +480,7 @@ function adjustHideMeTimeouts {
 
 function installHideMeStatusIndicator {
 
-    local sourcePath="$(pwd)/$STATUS_INDICATOR_FILENAME"
+    local sourcePath="$PWD/$STATUS_INDICATOR_FILENAME"
     local indicatorDestPath="$DEST_PATH_CONSOLE/$STATUS_INDICATOR_FILENAME"
 
     # Installing yad
@@ -510,6 +510,8 @@ function installHideMeStatusIndicator {
     
     showInProgressIndicator
     
+    # The script is installed at runtime, so its path cannot be resolved during static analysis.
+    # shellcheck source=/dev/null
     source "$indicatorDestPath" &
     assertInstallAction $? "Script was successfully started." "Failed to start script"
 }

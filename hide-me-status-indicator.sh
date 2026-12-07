@@ -73,10 +73,12 @@ function log {
     # If the current log file reaches a certain size (in number of lines), it gets archived.
     if [ -e "$log_file_path" ]
     then
-        local current_log_size=$(wc -l "$log_file_path" | sed 's/ .*$//g')
+        local current_log_size
+        current_log_size=$(wc -l "$log_file_path" | sed 's/ .*$//g')
         if [[ $current_log_size -gt $LOG_SIZE_LIMIT_LINES ]]
         then
-            local archived_log_path="$log_file_path""_$(date +%s)"
+            local archived_log_path
+            archived_log_path="$log_file_path""_$(date +%s)"
             mv -f "$log_file_path" "$archived_log_path" && tar -czf "$archived_log_path.gz" "$archived_log_path" >/dev/null 2>&1 && rm -f "$archived_log_path"
         fi
     fi
@@ -84,7 +86,8 @@ function log {
     # Write message to log file
     local message=$1
     
-    local logTs=$(date +"%Y-%m-%d %H:%M:%S.$(date +%N | cut -c1-3)")
+    local logTs
+    logTs=$(date +"%Y-%m-%d %H:%M:%S.$(date +%N | cut -c1-3)")
     echo "[$logTs] $message" >>"$log_file_path" 2>&1
 }
 
@@ -93,16 +96,20 @@ function log {
 #
 function killRunningSession {
 
-    ps -ef | fgrep "hide-me-status-indicator" | fgrep -v "grep" | fgrep -v "$$" | awk '{print $2}' | while read pid
-    do 
-        kill -15 $pid >/dev/null 2>&1
+    # pgrep cannot be used here: it would also match the subshells of this very script (e.g. the
+    # while loop below). Filtering the ps output by "$$" excludes them via their parent PID column.
+    # shellcheck disable=SC2009
+    ps -ef | grep -F "hide-me-status-indicator" | grep -F -v "grep" | grep -F -v "$$" | awk '{print $2}' \
+        | while read -r pid
+    do
+        kill -15 "$pid" >/dev/null 2>&1
         log "Removed running instance of the VPN connection status indicator with PID $pid"
         sleep 0.5
     done
-    
-    ps -ef | fgrep "yad" | fgrep "hideme" | fgrep -v "grep" | awk '{print $2}' | while read pid
+
+    pgrep -f "yad.*hideme" | while read -r pid
     do
-        kill -15 $pid >/dev/null 2>&1
+        kill -15 "$pid" >/dev/null 2>&1
         log "Removed running instance of yad with PID $pid"
         sleep 0.5
     done
@@ -202,19 +209,19 @@ function getWanIpInformation {
     IP_INFO=$(curl --max-time 10 -L --max-redirs 5 -s $IP_INFO_URL)
     ERROR_CODE=$?
     
-    if [[ "$ERROR_CODE" > 0 ]]
+    if [[ $ERROR_CODE -gt 0 ]]
     then
         log "Failed to fetch WAN IP, error code $ERROR_CODE"
         echo -n "$IP_UNKNOWN_LABEL"
-    elif [[ "$IP_INFO" == "" || $(echo "$IP_INFO" | fgrep -c "\"error\"") != 0 || $(echo "$IP_INFO" | fgrep -c "Moved Permanently") != 0 ]]
+    elif [[ "$IP_INFO" == "" || $(echo "$IP_INFO" | grep -F -c "\"error\"") != 0 || $(echo "$IP_INFO" | grep -F -c "Moved Permanently") != 0 ]]
     then
         log "Failed to fetch WAN IP, response was not as expected: $IP_INFO"
         echo -n "$IP_UNKNOWN_LABEL"
     else
-        WAN_IP=$(echo "$IP_INFO" | fgrep "\"ip\"" | sed -e 's/^.*: "//g' -e 's/".*$//g')
-        IP_CITY=$(echo "$IP_INFO" | fgrep "\"city\"" | sed -e 's/^.*: "//g' -e 's/".*$//g')
-        IP_REGION=$(echo "$IP_INFO" | fgrep "\"region\"" | sed -e 's/^.*: "//g' -e 's/".*$//g')
-	    IP_NATION=$(echo "$IP_INFO" | fgrep "\"country\"" | sed -e 's/^.*: "//g' -e 's/".*$//g')
+        WAN_IP=$(echo "$IP_INFO" | grep -F "\"ip\"" | sed -e 's/^.*: "//g' -e 's/".*$//g')
+        IP_CITY=$(echo "$IP_INFO" | grep -F "\"city\"" | sed -e 's/^.*: "//g' -e 's/".*$//g')
+        IP_REGION=$(echo "$IP_INFO" | grep -F "\"region\"" | sed -e 's/^.*: "//g' -e 's/".*$//g')
+	    IP_NATION=$(echo "$IP_INFO" | grep -F "\"country\"" | sed -e 's/^.*: "//g' -e 's/".*$//g')
 
 	    local wan_ip="$WAN_IP/$IP_CITY/$IP_REGION/$IP_NATION"
 	    log "New WAN IP is: $wan_ip"
@@ -256,7 +263,8 @@ function refreshTrayIcon {
             log "VPN location changed from '$LAST_VPN_NAME' to '$current_vpn_name'"
         fi
     
-        local wan_info="$(getWanIpInformation)"
+        local wan_info
+        wan_info="$(getWanIpInformation)"
         if [[ "$wan_info" == "$IP_UNKNOWN_LABEL" ]]
         then
             current_state=2
