@@ -14,6 +14,11 @@ ____     _     _     _                             __                       _   
 ```
 
 # ## hide.me/console
+
+[![ShellCheck](https://github.com/jynxified/hide-me-console/actions/workflows/shellcheck.yml/badge.svg)](https://github.com/jynxified/hide-me-console/actions/workflows/shellcheck.yml)
+[![License: CC BY-NC-ND 4.0](https://img.shields.io/badge/License-CC_BY--NC--ND_4.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc-nd/4.0/)
+[![Built with AI assistance](https://img.shields.io/badge/Built_with-AI_assistance-D97757?logo=claude&logoColor=white)](https://claude.com/claude-code)
+
 **hide.me/console** is an interactive management console for the **hide.me VPN for Linux CLI**.
 
 Implemented as a Bash script, it allows you to easily connect to and disconnect from VPN locations, get status overviews, and more. Available locations are fetched online from the official [hide.me website](https://hide.me/en/network), eliminating the need to store them in a local file.
